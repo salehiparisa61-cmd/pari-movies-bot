@@ -80,15 +80,19 @@
    "active": 2,
    "new_users": 2,
    "searches": 4
+  },
+  "2026-12-06": {
+   "active": 1,
+   "searches": 4
   }
  },
- "searches": 98,
+ "searches": 102,
  "started": "2026-11-04",
  "users": {
   "1605a834b6ba": {
    "first": 1793760778,
-   "last": 1794972641,
-   "n": 41
+   "last": 1796557354,
+   "n": 45
   },
   "1e3d33b1d273": {
    "first": 1796502463,
