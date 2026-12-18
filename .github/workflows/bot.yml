@@ -1,14 +1,15 @@
-name: rubika-bot
+name: bots
 
-# ربات هر بار ~۵ ساعت و ۴۰ دقیقه اجرا می‌شود؛ با کرون هر ۵ دقیقه اجرای بعدی در صف
+# هر ربات هر بار ~۵ ساعت و ۴۰ دقیقه اجرا می‌شود؛ با کرون هر ۵ دقیقه اجرای بعدی در صف
 # می‌ماند و بلافاصله پس از پایان اجرای فعلی شروع می‌شود.
+# این ربات‌ها با polling کار می‌کنند و به سایت/وبهوک وابسته نیستند.
 on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
 concurrency:
-  group: rubika-bot
+  group: pari-bots
   cancel-in-progress: false
 
 permissions:
@@ -74,3 +75,54 @@ jobs:
           fi
           git commit -m "ربات: به‌روزرسانی وضعیت آخرین پیام و آمار"
           git push || echo "::warning::ذخیرهٔ وضعیت در ریپو ناموفق بود (فیلتر پیام قدیمی جایگزین آن است)"
+
+  telegram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: بررسی Secret و ساخت فایل .env
+        run: |
+          if [ -z "${{ secrets.TELEGRAM_BOT_TOKEN }}" ]; then
+            echo "::notice::Secret به نام TELEGRAM_BOT_TOKEN تنظیم نشده؛ ربات تلگرام رد شد."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          {
+            printf 'TELEGRAM_BOT_TOKEN=%s\n' '${{ secrets.TELEGRAM_BOT_TOKEN }}'
+            printf 'ADMIN_CHAT_ID=%s\n' '${{ secrets.ADMIN_CHAT_ID }}'
+          } > .env
+
+      - name: نصب پیش‌نیازها
+        if: env.SKIP != '1'
+        run: pip install -r requirements.txt
+
+      - name: تست دسترسی به تلگرام و حذف وبهوک
+        if: env.SKIP != '1'
+        run: |
+          set -a; . ./.env; set +a
+          python - <<'PY'
+          import os, requests
+          t = os.environ["TELEGRAM_BOT_TOKEN"]
+          r = requests.post(f"https://api.telegram.org/bot{t}/getMe", timeout=30)
+          print("HTTP", r.status_code, r.text[:300])
+          r.raise_for_status()
+          if not r.json().get("ok"):
+              raise SystemExit("ربات به API تلگرام دسترسی ندارد")
+          # حالت polling به‌جای وبهوک؛ پیام‌های انبارشدهٔ قدیمی هم پاسخ داده نشوند
+          d = requests.post(
+              f"https://api.telegram.org/bot{t}/deleteWebhook",
+              json={"drop_pending_updates": True},
+              timeout=30,
+          )
+          print("deleteWebhook:", d.status_code, d.text[:200])
+          PY
+
+      - name: اجرای ربات تلگرام
+        if: env.SKIP != '1'
+        run: timeout --preserve-status --signal=INT 20400 python telegram_bot.py
