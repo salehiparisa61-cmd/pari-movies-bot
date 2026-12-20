@@ -97,9 +97,13 @@
    "active": 3,
    "new_users": 1,
    "searches": 20
+  },
+  "2026-12-20": {
+   "active": 1,
+   "searches": 3
   }
  },
- "searches": 127,
+ "searches": 130,
  "started": "2026-11-04",
  "users": {
   "1605a834b6ba": {
@@ -159,8 +163,8 @@
   },
   "846d67cca30a": {
    "first": 1794193500,
-   "last": 1797692467,
-   "n": 27
+   "last": 1797753769,
+   "n": 30
   },
   "8fe1cfbf7014": {
    "first": 1793808155,
